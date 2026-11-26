@@ -42,6 +42,7 @@ if __name__ == "__main__":
 
     results = cross_validate(estimator=model, X=XTrain, y=yTrain, cv=cv, scoring=scoring)
 
+    # NOTE: I stored the data for each model in a table in google docs (for comaprison)
     print(results)
     print("Mean accuracy: ", np.mean(results["test_accuracy"]))
     print("Mean precision: ", np.mean(results["test_precision"]))
