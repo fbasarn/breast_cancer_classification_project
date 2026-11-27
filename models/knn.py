@@ -26,7 +26,7 @@ if __name__ == "__main__":
     # model = create_pipeline(30,3)
 
     #create model using create_pipeline(30 features, 9 nearest neighbours) 
-    model = create_pipeline(30,9)
+    # model = create_pipeline(30,9)
 
     #cross validation: 5 folds, random samples for each fold 
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
@@ -40,12 +40,22 @@ if __name__ == "__main__":
         "specificity": make_scorer(recall_score, pos_label=1)
     }
 
-    results = cross_validate(estimator=model, X=XTrain, y=yTrain, cv=cv, scoring=scoring)
+    for features in [5, 10, 15, 30]:
+        for neighbours in [3, 5, 9]:
+            model = create_pipeline(features, neighbours)
+            results = cross_validate(estimator=model, X=XTrain, y=yTrain, cv=cv, scoring=scoring)
+            print(f"\nFeatures: {features}, Neighbours: {neighbours}")
+            print("Mean accuracy: ", np.mean(results["test_accuracy"]))
+            print("Mean precision: ", np.mean(results["test_precision"]))
+            print("Mean recall: ", np.mean(results["test_recall"]))
+            print("Mean f1: ", np.mean(results["test_f1"]))
+            print("Mean specificity: ", np.mean(results["test_specificity"]))
+    # results = cross_validate(estimator=model, X=XTrain, y=yTrain, cv=cv, scoring=scoring)
 
     # NOTE: I stored the data for each model in a table in google docs (for comaprison)
-    print(results)
-    print("Mean accuracy: ", np.mean(results["test_accuracy"]))
-    print("Mean precision: ", np.mean(results["test_precision"]))
-    print("Mean recall: ", np.mean(results["test_recall"]))
-    print("Mean f1: ", np.mean(results["test_f1"]))
-    print("Mean specificity: ", np.mean(results["test_specificity"]))
+    # print(results)
+    # print("Mean accuracy: ", np.mean(results["test_accuracy"]))
+    # print("Mean precision: ", np.mean(results["test_precision"]))
+    # print("Mean recall: ", np.mean(results["test_recall"]))
+    # print("Mean f1: ", np.mean(results["test_f1"]))
+    # print("Mean specificity: ", np.mean(results["test_specificity"]))
