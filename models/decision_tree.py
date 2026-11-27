@@ -76,4 +76,4 @@ if __name__ == "__main__":
     results_df = run_experiments(XTrain, yTrain)
     print(results_df.round(4).to_string(index=False))
 
-    results_df.to_csv("decision_tree_results.csv", index=False)
+    results_df.to_csv("experiments/decision_tree_results.csv", index=False)
