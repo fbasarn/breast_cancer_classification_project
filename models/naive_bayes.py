@@ -6,6 +6,7 @@ from data import load_data
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.metrics import make_scorer, recall_score, precision_score, f1_score
 import numpy as np
+import pandas as pd
 
 
 # k is the number of features we want to use (30, 15, 10 or 5)
@@ -65,15 +66,34 @@ if __name__ == "__main__":
     #     print(metric, np.mean(results["test_"+ metric]))
 
 
+    # to store the results for each feature count 
+    rows = []
+
     ##Training model with different feature count week3
     for k in feature_counts:
         model = create_nb_pipeline(k)
         results = cross_validate(model, XTrain, yTrain, cv=cv, scoring=scoring)
+        # saving the average results for each features count
+        rows.append({
+            "features": k,
+            "accuracy": np.mean(results["test_accuracy"]),
+            "precision": np.mean(results["test_precision"]),
+            "recall": np.mean(results["test_recall"]),
+            "f1": np.mean(results["test_f1"]),
+            "specificity": np.mean(results["test_specificity"])
+        })
 
-        #print average score for each metric
-        print("\nNaive Bayes Results (", k, "features): ")
-        for metric in scoring:
-            print(metric, np.mean(results["test_"+ metric]))
+    #converting the result into a table
+    results_df = pd.DataFrame(rows)
+    print(results_df.round(4).to_string(index=False)) #display the results with 4 decimal places
+    results_df.to_csv("experiments/naive_bayes_results.csv", index=False) #saving the results in a CSV file
+
+
+
+        # #print average score for each metric
+        # print("\nNaive Bayes Results (", k, "features): ")
+        # for metric in scoring:
+        #     print(metric, np.mean(results["test_"+ metric]))
 
 
 # Note
