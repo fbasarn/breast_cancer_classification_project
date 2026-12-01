@@ -29,13 +29,14 @@ else:
 # and the results will be filtered
 model_name = st.sidebar.selectbox("Model", ["Decision Tree", "KNN", "Naive Bayes"])
 k = st.sidebar.selectbox("Number of features", [30, 15, 10, 5])
-noise = st.sidebar.slider("Noise level", 0.0, 1.0, 0.0, 0.05)
-idx = int(st.sidebar.number_input("Test sample number", 0, len(XTest) - 1, 0, step=1))
+noise_levels = [0.0, 0.05, 0.10, 0.20]
+noise = st.sidebar.select_slider("Noise level", options=noise_levels, value=0.0)
+idx = int(st.sidebar.number_input("Sample number", 0, len(X_demo) - 1, 0, step=1))
 
 
 # Here we build and train the model using the create pipeline functions in each model
 # in model.fit we send the training data only,
-# for now the settings are picked randomly, like max_depth=5 and 9 neighbours for knn
+# for now the settings are placeholder settings, to be replaced with the best configs, like max_depth=5 and 9 neighbours for knn
 # We need to change it to whichever our results show the best
 if model_name == "Decision Tree":
     model = create_decision_tree_pipeline(k, max_depth=5)
@@ -64,7 +65,7 @@ if noise > 0:
 labels = {0: "Malignant", 1: "Benign"}
 
 prediction = model.predict(x)[0]
-actual = yTest[idx]
+actual = y_demo[idx]
 probability = model.predict_proba(x)[0]
 
 st.write("Prediction:", labels[prediction])
@@ -88,8 +89,14 @@ plot_files = {
     "KNN": "plots/knn_performance.png",
     "Decision Tree": "plots/dt_performance.png",
     "Naive Bayes": "plots/nb_performance.png",
+    "Noise Result": "plots/noise_performance.png"
 }
 
 choice = st.selectbox("Choose a plot", list(plot_files))
 path = plot_files[choice]
-st.image(path)
+
+
+if os.path.exists(path):
+    st.image(path)
+else:
+    st.info("Plot not found. Run data_plots.py first.")
