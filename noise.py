@@ -27,8 +27,11 @@ def run_noise_exp():
     knn.columns = knn.columns.str.replace("Mean ", "", regex=False).str.lower()
 
     knn_best = knn.loc[knn["recall"].idxmax()]
+    # print(f"KNN best: {knn_best}")
     nb_best = nb.loc[nb["recall"].idxmax()]
+    # print(f"NB best: {nb_best}")
     dt_best = dt.loc[dt["recall"].idxmax()]
+    # print(f"DT best: {dt_best}")
 
     depth = dt_best["max_depth"]
 
