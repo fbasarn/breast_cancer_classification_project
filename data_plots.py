@@ -158,9 +158,39 @@ def plot_naive_bayes():
     plt.savefig("plots/nb_performance.png", bbox_inches="tight")
     plt.show()
 
+
+def plot_noise():
+
+    noise_df = pd.read_csv("experiments/noise_results.csv")
+
+    plt.figure(figsize=(8, 5))
+
+    for model_name in ["KNN", "Naive Bayes", "Decision Tree"]:
+
+        model_data = noise_df[noise_df["model"] == model_name]
+
+        plt.plot(model_data["noise_level"], model_data["recall"], marker="o", label=model_name)
+
+
+    plt.xlabel("Noise Level")
+    plt.ylabel("Mean Malignant Recall")
+    plt.title("Noise Robustness Comparison")
+
+    plt.xticks([0.0, 0.05, 0.10, 0.20])
+    plt.ylim(0.85, 1)
+    plt.grid(True)
+    plt.legend()
+
+    plt.tight_layout()
+    plt.savefig("plots/noise_performance.png")
+    plt.show()
+
+
+
 if __name__ == "__main__":
 
     plot_model_comparison()
     plot_knn()
     plot_decision_tree()
     plot_naive_bayes()
+    plot_noise()
