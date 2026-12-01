@@ -1,88 +1,88 @@
-import numpy as np
 import streamlit as st
 import os
+import pandas as pd
 from data import load_data
 from models.decision_tree import create_decision_tree_pipeline
 from models.knn import create_pipeline
 from models.naive_bayes import create_nb_pipeline
+import p_measures
+from sklearn.metrics import confusion_matrix
 
-# Title of the page and loading the data, load data does the 80/20 data split
+
 st.title("Breast Tumor Classifier")
-st.caption("Class project demo. Not a medical tool.")
-
 XTrain, XTest, yTrain, yTest = load_data()
+X_demo, y_demo = XTest, yTest
 
+models = {
+    "Decision Tree": create_decision_tree_pipeline(30, max_depth=5),
+    "KNN": create_pipeline(10, 3),
+    "Naive Bayes": create_nb_pipeline(5),
+}
 
-# False = demo uses training samples (safe while we're still developing).
-# Set to True only after the final settings are chosen (Dec 7-11).
-USE_TEST_DATA = False
-
-if USE_TEST_DATA:
-    X_demo, y_demo = XTest, yTest
-else:
-    X_demo, y_demo = XTrain, yTrain
-    st.caption("Showing training samples (the model has already seen these).")
-
-# This is what choices will show on the sidebar.
-# We can see the model name, number of features (30, 15, 10, 5),
-# and the noise level. User will be able to pick from these choices
-# and the results will be filtered
-model_name = st.sidebar.selectbox("Model", ["Decision Tree", "KNN", "Naive Bayes"])
-k = st.sidebar.selectbox("Number of features", [30, 15, 10, 5])
-noise_levels = [0.0, 0.05, 0.10, 0.20]
-noise = st.sidebar.select_slider("Noise level", options=noise_levels, value=0.0)
-idx = int(st.sidebar.number_input("Sample number", 0, len(X_demo) - 1, 0, step=1))
-
-
-# Here we build and train the model using the create pipeline functions in each model
-# in model.fit we send the training data only,
-# for now the settings are placeholder settings, to be replaced with the best configs, like max_depth=5 and 9 neighbours for knn
-# We need to change it to whichever our results show the best
-if model_name == "Decision Tree":
-    model = create_decision_tree_pipeline(k, max_depth=5)
-elif model_name == "KNN":
-    model = create_pipeline(k, 9)
-else:
-    model = create_nb_pipeline(k)
-
-model.fit(XTrain, yTrain)
-
-
-# Here we just pick one tumor and add noise. Below code grabs one row
-# It's written as a slice, not XTest[idx], because the model expects a table of rows, even if there's only one.
-x = X_demo[idx:idx + 1]
-
-# If the noise is more than 0, we just add random numbers to the measurements.
-# The size of the noise is noise times each feature's spread (XTrain.std), 
-# the same method as in noise.py. The default_rng(idx) makes the random numbers
-#  the same every time for the same tumor, so the page doesn't change when you 
-# touch an unrelated slider.
-if noise > 0:
-    rng = np.random.default_rng(idx)
-    x = x + rng.normal(0, noise * XTrain.std(axis=0), size=x.shape)
-
-# ---------- Step 5: predict and show the result ----------
+# predict and show the result
 labels = {0: "Malignant", 1: "Benign"}
 
-prediction = model.predict(x)[0]
-actual = y_demo[idx]
-probability = model.predict_proba(x)[0]
+test_metrics = []
+results = pd.DataFrame({"Actual": [labels[v] for v in y_demo]})
+results.index.name = "Sample"
 
-st.write("Prediction:", labels[prediction])
-st.write("Actual diagnosis:", labels[actual])
-st.write(f"Confidence it is malignant: {probability[0]:.0%}")
+for name, model in models.items():
+    model.fit(XTrain, yTrain)
+    predictions = model.predict(X_demo)
+    results[name] = [labels[p] for p in predictions]
 
-if prediction == actual:
-    st.success("Correct!")
-elif actual == 0:
-    st.error("Missed a malignant tumor (the costly mistake)")
-else:
-    st.warning("Benign tumor flagged as malignant")
+    # Calculate final test performance
+    accuracy, precision, recall, f1, specificity, confusion = (
+        p_measures.calculate_perf_measures(y_demo, predictions)
+    )
 
+    # Display confusion matrix
+    cm = confusion_matrix(y_demo, predictions, labels=[0, 1])
+    cm_df = pd.DataFrame(
+        [[f"TP = {cm[0, 0]}", f"FN = {cm[0, 1]}"],
+        [f"FP = {cm[1, 0]}", f"TN = {cm[1, 1]}"]],
+        index=["Actual: Malignant", "Actual: Benign"],
+        columns=["Predicted: Malignant", "Predicted: Benign"],
+    )
+    st.write(f"{name} Confusion Matrix")
+    st.write(cm_df)
+
+    test_metrics.append({
+        "Model": name,
+        "Accuracy": accuracy,
+        "Precision": precision,
+        "Malignant Recall": recall,
+        "F1": f1,
+        "Specificity": specificity
+        })
+
+ 
+
+st.subheader("Final Test Performance")
+test_df = pd.DataFrame(test_metrics)
+
+st.dataframe(test_df, hide_index=True)
+test_df.to_csv("experiments/test_results.csv", index=False)
+
+only_wrong = st.checkbox("Show only samples where at least one model was wrong")
+shown = results
+if only_wrong:
+    any_wrong = results[list(models)].ne(results["Actual"], axis=0).any(axis=1)
+    shown = results[any_wrong]
+
+
+def highlight_wrong(row):
+    """Colour a prediction red if it doesn't match the actual diagnosis."""
+    return ["background-color: #f8d7da; color: black"
+            if col != "Actual" and row[col] != row["Actual"] else ""
+            for col in row.index]
+
+
+st.dataframe(shown.style.apply(highlight_wrong, axis=1))
 
 # show plotted graph results
 st.divider()
-st.header("Experiment results")
+st.header("Training data results")
 
 plot_files = {
     "Model comparison": "plots/models_performance_comparison.png",
