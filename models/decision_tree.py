@@ -8,9 +8,8 @@ from sklearn.metrics import make_scorer, recall_score, precision_score, f1_score
 
 from data import load_data
 
-# Settings from the proposal
-K_VALUES = [30, 15, 10, 5]          # number of features to keep
-MAX_DEPTHS = [3, 5, None]           # None = unrestricted depth
+K_VALUES = [30, 15, 10, 5]          
+MAX_DEPTHS = [3, 5, None]           
 
 
 def create_decision_tree_pipeline(k, max_depth=5, random_state=42):
@@ -24,12 +23,10 @@ def create_decision_tree_pipeline(k, max_depth=5, random_state=42):
     ])
 
 
-# In sklearn's breast cancer data: 0 = malignant, 1 = benign.
-# So "sensitivity" = recall of class 0, "specificity" = recall of class 1.
 scoring = {
     "accuracy": "accuracy",
     "precision": make_scorer(precision_score, pos_label=0),
-    "recall": make_scorer(recall_score, pos_label=0),        # sensitivity
+    "recall": make_scorer(recall_score, pos_label=0),        
     "f1": make_scorer(f1_score, pos_label=0),
     "specificity": make_scorer(recall_score, pos_label=1),
 }

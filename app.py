@@ -19,7 +19,6 @@ models = {
     "Naive Bayes": create_nb_pipeline(5),
 }
 
-# predict and show the result
 labels = {0: "Malignant", 1: "Benign"}
 
 test_metrics = []
